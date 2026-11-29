@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 
 import { createHash } from "node:crypto";
 
@@ -38,7 +38,7 @@ const ORDER = {
 
 const wordmark = `<span aria-hidden="true">IN<svg class="bar__o" viewBox="0 0 10 10">` + `<circle cx="5" cy="5" r="4.1" fill="none" stroke-width="1.2"/>` + `<circle class="bar__o-dot" cx="5" cy="5" r="1.6"/>` + `</svg>DERECORDS</span>`;
 
-const publicFields = [ "id", "artist", "album", "variant", "format", "qty", "price", "hook" ];
+const publicFields = [ "id", "artist", "album", "variant", "format", "qty", "price", "hook", "barcode" ];
 
 function checkRecord(r) {
     for (const k of Object.keys(r)) {
@@ -50,6 +50,9 @@ function checkRecord(r) {
     }
     if (!Number.isInteger(r.price) || r.price <= 0) {
         throw new Error(`${r.id}: price must be a positive integer`);
+    }
+    if (r.barcode !== undefined && !/^\d{8,14}$/.test(r.barcode)) {
+        throw new Error(`${r.id}: barcode must be 8 to 14 digits`);
     }
 }
 
@@ -108,6 +111,101 @@ const titleOf = r => `${r.artist} · ${r.album}` + (r.variant && r.variant !== r
 
 const detailOf = r => r.format + (r.variant && r.variant !== r.format ? ` · ${r.variant}` : "");
 
+const nameOf = r => `${r.artist} · ${r.album} · ` + (r.variant && r.variant !== r.format ? `${r.variant} ` : "") + r.format;
+
+const slugOf = r => [ r.artist, r.album, r.variant && r.variant !== r.format ? r.variant : "", r.format ].join(" ").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+const pathOf = r => `r/${slugOf(r)}/`;
+
+const urlOf = r => `${ORDER.site}/${pathOf(r)}`;
+
+const ld = o => JSON.stringify(o).replace(/</g, "\\u003c");
+
+async function freeCounts() {
+    try {
+        const res = await fetch(`${ORDER.claim.url}/rest/v1/shop_availability?select=record,free`, {
+            headers: { apikey: ORDER.claim.key },
+            signal: AbortSignal.timeout(8000)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return new Map((await res.json()).map(x => [ x.record, Number(x.free) ]));
+    } catch (e) {
+        console.log(`availability  offline (${e.message}): record pages use stock.json qty`);
+        return null;
+    }
+}
+
+function blurbOf(r, free) {
+    if (free <= 0) return `${nameOf(r)}. Sold out for now. Message us and we’ll try to find you another copy.`;
+    return `${nameOf(r)}. Brand new and sealed, ${peso(r.price)}, in the Philippines now. Ships nationwide via J&T from Quezon City.`;
+}
+
+function productLd(r, art, free) {
+    const a = art.get(r.id);
+    const o = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: nameOf(r),
+        sku: r.id,
+        description: r.hook || blurbOf(r, free),
+        brand: { "@type": "Brand", name: r.artist },
+        offers: {
+            "@type": "Offer",
+            url: urlOf(r),
+            priceCurrency: "PHP",
+            price: String(r.price),
+            availability: `https://schema.org/${free > 0 ? "InStock" : "SoldOut"}`,
+            itemCondition: "https://schema.org/NewCondition",
+            seller: { "@type": "Organization", name: "INODERECORDS", url: `${ORDER.site}/` }
+        }
+    };
+    if (a) o.image = [ `${ORDER.site}/${a}` ];
+    if (r.barcode) o.gtin = r.barcode;
+    return ld(o);
+}
+
+function shopLd(stock) {
+    return ld({
+        "@context": "https://schema.org",
+        "@graph": [
+            { "@type": "Organization", "@id": `${ORDER.site}/#org`, name: "INODERECORDS", url: `${ORDER.site}/`, sameAs: [ stock.contact.page ] },
+            { "@type": "WebSite", name: "INODERECORDS", url: `${ORDER.site}/`, publisher: { "@id": `${ORDER.site}/#org` } },
+            { "@type": "ItemList", itemListElement: stock.records.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: urlOf(r), name: nameOf(r) })) }
+        ]
+    });
+}
+
+function recordHead(r, art, v, free) {
+    const a = art.get(r.id);
+    const d = blurbOf(r, free);
+    const img = a ? `${ORDER.site}/${a}` : `${ORDER.site}/${v.og}`;
+    return `<base href="/">
+<title>${esc(nameOf(r))} · INODERECORDS</title>
+<meta name="description" content="${esc(d)}">
+
+<link rel="canonical" href="${urlOf(r)}">
+<meta property="og:type" content="product">
+<meta property="og:site_name" content="INODERECORDS">
+<meta property="og:url" content="${urlOf(r)}">
+<meta property="og:locale" content="en_PH">
+<meta property="og:title" content="${esc(nameOf(r))}">
+<meta property="og:description" content="${esc(d)}">
+<meta property="og:image" content="${img}">
+<meta property="og:image:secure_url" content="${img}">
+${a ? `<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="${esc(r.artist)}, ${esc(r.album)}">
+` : ""}<meta property="product:price:amount" content="${r.price}">
+<meta property="product:price:currency" content="PHP">
+<meta property="product:availability" content="${free > 0 ? "in stock" : "out of stock"}">
+<meta property="product:condition" content="new">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(nameOf(r))}">
+<meta name="twitter:description" content="${esc(d)}">
+<meta name="twitter:image" content="${img}">
+<script type="application/ld+json">${productLd(r, art, free)}<\/script>`;
+}
+
 const feeText = d => d.dm ? "Message us" : d.fee === 0 ? "Free" : peso(d.fee);
 
 function checkDelivery(list) {
@@ -138,17 +236,22 @@ function buyBlock(r, contact) {
     return `<div class="rec__buy">\n              ${amt}\n              <details class="order">\n                <summary class="btn btn--buy"\n                         aria-label="Buy ${esc(r.artist)}, ${esc(r.album)}">BUY</summary>\n                <form class="order__form" method="POST"\n                      action="https://formsubmit.co/${esc(ORDER.endpoint)}">\n                  <input type="hidden" name="_subject" value="Order · ${esc(title)} · ${peso(r.price)}">\n                  <input type="hidden" name="_template" value="table">\n                  <input type="hidden" name="_next" value="${esc(ORDER.site)}/ordered.html">\n                  <input type="hidden" name="_autoresponse" value="${esc(reply)}">\n                  <input type="text" name="_honey" class="order__hp" tabindex="-1" autocomplete="off">\n                  <input type="hidden" name="record" value="${esc(title)}">\n                  <input type="hidden" name="price" value="${peso(r.price)}">\n                  <input type="hidden" name="order" value="">\n                  <label class="order__label" for="em-${esc(r.id)}">Email</label>\n                  <input class="order__email" id="em-${esc(r.id)}" type="email" name="email"\n                         required maxlength="254" autocomplete="email" placeholder="you@gmail.com">\n                  <label class="order__label" for="nm-${esc(r.id)}">Name</label>\n                  <input class="order__email" id="nm-${esc(r.id)}" type="text" name="name"\n                         required maxlength="120" autocomplete="name" placeholder="Juan Dela Cruz">\n                  <label class="order__label" for="ph-${esc(r.id)}">Mobile number</label>\n                  <input class="order__email" id="ph-${esc(r.id)}" type="tel" name="phone"\n                         required inputmode="tel" autocomplete="tel" maxlength="20"\n                         pattern="(\\+?63|0)?[ \\-]?9[0-9]{2}[ \\-]?[0-9]{3}[ \\-]?[0-9]{4}"\n                         title="A PH mobile number, like 0917 123 4567" placeholder="0917 123 4567">\n                  <label class="order__label" for="dl-${esc(r.id)}">Delivery</label>\n                  <select class="order__email" id="dl-${esc(r.id)}" name="delivery" required><option value="" disabled selected hidden>Choose one</option>${options}</select>\n                  <p class="order__fine">Prefer a meetup or same-day Lalamove? Just <a href="${esc(contact.page)}">message us</a> and we’ll sort it out.</p>\n                  <label class="order__label" for="ad-${esc(r.id)}">Delivery address</label>\n                  <textarea class="order__email order__area" id="ad-${esc(r.id)}" name="address"\n                            required maxlength="500" autocomplete="street-address" rows="3"\n                            placeholder="Street, barangay, city"></textarea>\n                  <button class="btn btn--buy order__send" type="submit">Place order</button>\n                  <p class="order__fine">We’ll hold your record for 24 hours while you pay.</p>\n                </form>\n              </details>\n            </div>`;
 }
 
-function card(r, contact, i, all, art, disc) {
+function card(r, contact, i, all, art, disc, o = {}) {
     const a = art.get(r.id);
     const d = disc.get(r.id);
+    const h = o.h || "h2";
+    const still = a ? `<img class="rec__still" src="${a}" alt="${esc(r.artist)}, ${esc(r.album)}"` + ` width="640" height="640" decoding="async">` : "";
+    const stillHtml = still ? `            ${o.href ? `<a class="rec__link" href="${o.href}" aria-label="${esc(nameOf(r))}">${still}</a>` : still}\n` : "";
     const idx = `${two(i + 1)} / ${two(all.length)}`;
     const prov = r.format === "CD" ? [ "CD · SEALED CASE", "DISC NOT PICTURED" ] : d ? [ "PHOTO OF THIS PRESSING", "YOURS ARRIVES SEALED" ] : [ "DISC NOT PICTURED", "REAL PHOTOS ON REQUEST" ];
-    return `          <li class="rec" id="${esc(r.id)}" data-variant="${variantOf(r)}"\n              data-title="${esc(titleOf(r))}" data-price="${r.price}" data-qty="${r.qty}"\n              data-artist="${esc(r.artist)}" data-album="${esc(r.album)}" data-detail="${esc(detailOf(r))}"\n              data-prov1="${esc(prov[0])}" data-prov2="${esc(prov[1])}"\n              ${d ? `data-discs="${d.files.join(",")}" data-open="${d.open}"` : ""}${a ? ` data-art="${a}"` : ""}>\n${a ? `            <img class="rec__still" src="${a}" alt="${esc(r.artist)}, ${esc(r.album)}"` + ` width="640" height="640" decoding="async">\n` : ""}            <p class="rec__idx" aria-hidden="true">${idx}</p>\n            <p class="rec__tags">\n              <span class="tag">${esc(r.format)}</span>\n              <span class="tag">SEALED</span>\n              <span class="tag tag--on">${r.qty > 1 ? `${r.qty} AVAILABLE` : "ONLY 1"}</span>\n            </p>\n            <h2 class="rec__artist">${esc(r.artist)}</h2>\n            <p class="rec__album">${esc(r.album)}</p>\n            ${r.variant && r.variant !== r.format ? `<p class="rec__variant">${esc(r.variant)}</p>` : ""}\n            ${r.hook ? `<p class="rec__hook">${esc(r.hook)}</p>` : ""}\n            ${buyBlock(r, contact)}\n          </li>`;
+    return `          <li class="rec" id="${esc(r.id)}" data-variant="${variantOf(r)}"\n              data-title="${esc(titleOf(r))}" data-price="${r.price}" data-qty="${r.qty}"\n              data-artist="${esc(r.artist)}" data-album="${esc(r.album)}" data-detail="${esc(detailOf(r))}"\n              data-prov1="${esc(prov[0])}" data-prov2="${esc(prov[1])}"\n              ${d ? `data-discs="${d.files.join(",")}" data-open="${d.open}"` : ""}${a ? ` data-art="${a}"` : ""}>\n${stillHtml}            <p class="rec__idx" aria-hidden="true">${idx}</p>\n            <p class="rec__tags">\n              <span class="tag">${esc(r.format)}</span>\n              <span class="tag">SEALED</span>\n              <span class="tag tag--on">${r.qty > 1 ? `${r.qty} AVAILABLE` : "ONLY 1"}</span>\n            </p>\n            <${h} class="rec__artist">${esc(r.artist)}</${h}>\n            <p class="rec__album">${esc(r.album)}</p>\n            ${r.variant && r.variant !== r.format ? `<p class="rec__variant">${esc(r.variant)}</p>` : ""}\n            ${r.hook ? `<p class="rec__hook">${esc(r.hook)}</p>` : ""}\n            ${buyBlock(r, contact)}\n          </li>`;
 }
 
-function page(stock, art, disc, v) {
-    const {contact: contact, records: records} = stock;
-    records.forEach(checkRecord);
+function page(stock, art, disc, v, o = {}) {
+    const contact = stock.contact;
+    stock.records.forEach(checkRecord);
+    const one = o.record || null;
+    const records = one ? [ one ] : stock.records;
     checkDelivery(stock.delivery);
     const deliveryJson = JSON.stringify(stock.delivery.map(d => ({
         id: d.id,
@@ -164,7 +267,7 @@ function page(stock, art, disc, v) {
     const how = ORDER.endpoint ? [ "Order with your email", "Pay via GCash", "Reply with the screenshot, we ship" ] : [ "Message us on Facebook", "We send real photos of the actual copy", "Pay and we ship" ];
     const twice = r => records.filter(o => o.artist === r.artist).length > 1;
     const dots = records.map((r, i) => `          <li><button type="button" data-go="${i}"` + ` aria-label="${esc(r.artist)}, ${esc(r.album)}, ${esc(r.format)}, ${peso(r.price)}">` + `<i aria-hidden="true"></i>` + `<span class="crate__ix">${two(i + 1)}</span>` + `<span class="crate__who">${esc(r.artist)}${twice(r) ? ` · ${esc(r.format)}` : ""}</span>` + `<span class="crate__lead"></span>` + `<span class="crate__px">${peso(r.price)}</span>` + `</button></li>`).join("\n");
-    return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0a0a0a">\n<title>INODERECORDS · records in stock, Quezon City</title>\n<meta name="description" content="${esc(desc)}">\n\n<link rel="canonical" href="${ORDER.site}/">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="INODERECORDS">\n<meta property="og:url" content="${ORDER.site}/">\n<meta property="og:locale" content="en_PH">\n<meta property="og:title" content="INODERECORDS · ${n} sealed records in stock">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:image" content="${ORDER.site}/${v.og}">\n<meta property="og:image:secure_url" content="${ORDER.site}/${v.og}">\n<meta property="og:image:type" content="image/png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="The INODERECORDS mark, a dithered record">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="INODERECORDS · ${n} sealed records in stock">\n<meta name="twitter:description" content="${esc(desc)}">\n<meta name="twitter:image" content="${ORDER.site}/${v.og}">\n\n<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="${v.css}">\n</head>\n<body${ORDER.claim.url ? ` data-claim-url="${esc(ORDER.claim.url)}" data-claim-key="${esc(ORDER.claim.key)}"` : ""}>\n\n<div class="scan" aria-hidden="true"></div>\n<div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>\n\n<header class="bar">\n  <h1 class="bar__name" aria-label="INODERECORDS">${wordmark}</h1>\n  <a class="bar__cta" href="${esc(contact.page)}">Message us</a>\n</header>\n\n<main class="shop">\n\n  \n  <section class="crate" data-crate aria-roledescription="record crate">\n\n    <div class="crate__stage">\n      <canvas class="crate__canvas" aria-hidden="true"></canvas>\n    </div>\n\n    <div class="crate__deck">\n      \n      <p class="crate__prov" aria-hidden="true"><span data-prov-a></span><span data-prov-b></span></p>\n\n      <ol class="crate__list">\n${records.map((r, i) => card(r, contact, i, records, art, disc)).join("\n")}\n      </ol>\n\n      \n      <nav class="crate__nav" aria-label="Records">\n        <button class="crate__arrow" type="button" data-step="-1">\n          <span aria-hidden="true">&#8592;</span><span class="sr">Previous record</span>\n        </button>\n        <ol class="crate__dots">\n${dots}\n        </ol>\n        <p class="crate__pos" aria-hidden="true"><span data-pos>01</span> / ${two(records.length)}</p>\n        <button class="crate__arrow" type="button" data-step="1">\n          <span aria-hidden="true">&#8594;</span><span class="sr">Next record</span>\n        </button>\n      </nav>\n    </div>\n\n  </section>\n\n</main>\n\n\n<footer class="foot">\n  <p class="foot__how">\n${how.map(s => `    <span>${esc(s)}</span>`).join("\n")}\n  </p>\n  <p class="foot__line">\n    <span>${esc(contact.shipping)}</span>\n    <span>${esc(contact.meetup)}</span>\n    <span data-facts>${records.length} titles · ${n} copies · all sealed</span>\n    <span>Disc photos show the pressing, not your exact copy.</span>\n    <span>Cover art via Cover Art Archive.</span>\n  </p>\n</footer>\n\n<script src="${v.boot}" defer><\/script>\n<script src="${v.crate}" defer><\/script>\n${ORDER.endpoint ? `<script type="application/json" id="delivery">${deliveryJson}<\/script>\n<script src="${v.fx}" defer><\/script>\n<script src="${v.order}" defer><\/script>\n<script src="${v.cart}" defer><\/script>\n` : ""}</body>\n</html>\n`;
+    return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0a0a0a">\n${one ? recordHead(one, art, v, o.free) : `<title>INODERECORDS · sealed vinyl records, Quezon City</title>\n<meta name="description" content="${esc(desc)}">\n\n<link rel="canonical" href="${ORDER.site}/">\n<meta property="og:type" content="website">\n<meta property="og:site_name" content="INODERECORDS">\n<meta property="og:url" content="${ORDER.site}/">\n<meta property="og:locale" content="en_PH">\n<meta property="og:title" content="INODERECORDS · ${n} sealed records in stock">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:image" content="${ORDER.site}/${v.og}">\n<meta property="og:image:secure_url" content="${ORDER.site}/${v.og}">\n<meta property="og:image:type" content="image/png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="The INODERECORDS mark, a dithered record">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="INODERECORDS · ${n} sealed records in stock">\n<meta name="twitter:description" content="${esc(desc)}">\n<meta name="twitter:image" content="${ORDER.site}/${v.og}">\n<script type="application/ld+json">${shopLd(stock)}<\/script>`}\n\n<link rel="icon" href="brand/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="${v.css}">\n</head>\n<body${ORDER.claim.url ? ` data-claim-url="${esc(ORDER.claim.url)}" data-claim-key="${esc(ORDER.claim.key)}"` : ""}>\n\n<div class="scan" aria-hidden="true"></div>\n<div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>\n\n<header class="bar">\n  ${one ? `<p class="bar__name"><a class="bar__home" href="./" aria-label="INODERECORDS, all records">${wordmark}</a></p>` : `<h1 class="bar__name" aria-label="INODERECORDS">${wordmark}</h1>`}\n  <a class="bar__cta" href="${esc(contact.page)}">Message us</a>\n</header>\n\n<main class="shop">\n\n  \n  <section class="crate${one ? " crate--one" : ""}" data-crate aria-roledescription="record crate">\n\n    <div class="crate__stage">\n      <canvas class="crate__canvas" aria-hidden="true"></canvas>\n    </div>\n\n    <div class="crate__deck">\n      \n      <p class="crate__prov" aria-hidden="true"><span data-prov-a></span><span data-prov-b></span></p>\n\n      <ol class="crate__list">\n${records.map((r, i) => card(r, contact, i, records, art, disc, one ? { h: "h1" } : { href: pathOf(r) })).join("\n")}\n      </ol>\n\n      \n      <nav class="crate__nav" aria-label="Records">\n${one ? `        <a class="crate__all" href="./"><span aria-hidden="true">&#8592;</span> All records</a>` : `        <button class="crate__arrow" type="button" data-step="-1">\n          <span aria-hidden="true">&#8592;</span><span class="sr">Previous record</span>\n        </button>\n        <ol class="crate__dots">\n${dots}\n        </ol>\n        <p class="crate__pos" aria-hidden="true"><span data-pos>01</span> / ${two(records.length)}</p>\n        <button class="crate__arrow" type="button" data-step="1">\n          <span aria-hidden="true">&#8594;</span><span class="sr">Next record</span>\n        </button>`}\n      </nav>\n    </div>\n\n  </section>\n\n</main>\n\n\n<footer class="foot">\n  <p class="foot__how">\n${how.map(s => `    <span>${esc(s)}</span>`).join("\n")}\n  </p>\n  <p class="foot__line">\n    <span>${esc(contact.shipping)}</span>\n    <span>${esc(contact.meetup)}</span>\n    <span data-facts>${one ? `${stock.records.length} titles in the shop · all sealed` : `${records.length} titles · ${n} copies · all sealed`}</span>\n    <span>Disc photos show the pressing, not your exact copy.</span>\n    <span>Cover art via Cover Art Archive.</span>\n  </p>\n</footer>\n\n<script src="${v.boot}" defer><\/script>\n<script src="${v.crate}" defer><\/script>\n${ORDER.endpoint ? `<script type="application/json" id="delivery">${deliveryJson}<\/script>\n<script src="${v.fx}" defer><\/script>\n<script src="${v.order}" defer><\/script>\n<script src="${v.cart}" defer><\/script>\n` : ""}</body>\n</html>\n`;
 }
 
 function thanksPage(contact, v, hasQr) {
@@ -333,6 +436,10 @@ const v = {
     qr: await stamped("pay/gcash.png")
 };
 
+const free = await freeCounts();
+
+const freeOf = r => free && free.has(r.id) ? free.get(r.id) : r.qty;
+
 const html = page(stock, art, disc, v);
 
 await writeFile(join(HERE, "index.html"), html);
@@ -341,13 +448,39 @@ const hasQr = existsSync(join(HERE, "pay", "gcash.png"));
 
 await writeFile(join(HERE, "ordered.html"), thanksPage(stock.contact, v, hasQr));
 
+const built = [ html ];
+
+const slugs = new Set;
+
+await rm(join(HERE, "r"), { recursive: true, force: true });
+
 for (const r of stock.records) {
-    for (const [k, v] of Object.entries(r)) {
-        if (k.startsWith("_") && html.includes(String(v))) {
+    const slug = slugOf(r);
+    if (!slug || slugs.has(slug)) throw new Error(`${r.id}: record page address "${slug}" is empty or already taken`);
+    slugs.add(slug);
+    const out = page(stock, art, disc, v, { record: r, free: freeOf(r) });
+    await mkdir(join(HERE, "r", slug), { recursive: true });
+    await writeFile(join(HERE, "r", slug, "index.html"), out);
+    built.push(out);
+}
+
+const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+
+await writeFile(join(HERE, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` + [ `${ORDER.site}/`, ...stock.records.map(urlOf) ].map(u => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join("\n") + `\n</urlset>\n`);
+
+await writeFile(join(HERE, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${ORDER.site}/sitemap.xml\n`);
+
+for (const r of stock.records) {
+    for (const [k, val] of Object.entries(r)) {
+        if (k.startsWith("_") && built.some(h => h.includes(String(val)))) {
             throw new Error(`owner-only field ${r.id}.${k} reached the page`);
         }
     }
 }
+
+console.log(`record pages ${stock.records.length} in r/, plus sitemap.xml and robots.txt (availability ${free ? "live" : "from stock.json"})`);
+
+for (const r of stock.records) console.log(`  ${r.id.padEnd(12)} ${(freeOf(r) > 0 ? "in stock" : "sold out").padEnd(9)} /${pathOf(r)}`);
 
 console.log(`index.html  ${(Buffer.byteLength(html) / 1024).toFixed(1)} KB  ` + `${stock.records.length} records, ${stock.records.reduce((a, r) => a + r.qty, 0)} copies`);
 

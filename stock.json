@@ -46,7 +46,8 @@
       "format": "LP",
       "qty": 1,
       "price": 2500,
-      "hook": "US Amazon exclusive, a different pressing from the indie Yorkshire smoke one going around."
+      "hook": "US Amazon exclusive, a different pressing from the indie Yorkshire smoke one going around.",
+      "barcode": "075678584220"
     },
     {
       "id": "charli-cd",
@@ -77,7 +78,8 @@
       "format": "LP",
       "qty": 1,
       "price": 2700,
-      "hook": "New one on The Flenser, on baby blue vinyl with a fold-out poster and a double-sided insert. Not stocked locally as far as we can see."
+      "hook": "New one on The Flenser, on baby blue vinyl with a fold-out poster and a double-sided insert. Not stocked locally as far as we can see.",
+      "barcode": "769152437736"
     },
     {
       "id": "underscores",
@@ -87,7 +89,8 @@
       "format": "LP",
       "qty": 1,
       "price": 2800,
-      "hook": "Clear vinyl pressing on Mom+Pop. Out of stock at the usual shops right now."
+      "hook": "Clear vinyl pressing on Mom+Pop. Out of stock at the usual shops right now.",
+      "barcode": "810090098760"
     }
   ]
 }

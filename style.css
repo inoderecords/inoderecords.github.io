@@ -1277,3 +1277,25 @@ textarea.order__area { min-height: 4.6em; resize: vertical; font-family: var(--m
   color: var(--paper);
 }
 [data-order][hidden], [data-noorder][hidden] { display: none; }
+
+.bar__home { display: flex; align-items: baseline; color: inherit; text-decoration: none; }
+
+.rec__link { display: block; width: fit-content; }
+.has-crate .rec__link { display: none; }
+
+.crate--one .crate__nav { display: flex; justify-content: center; }
+
+.crate__all {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .6em;
+  padding: 12px 4px;
+  font-size: var(--t-hud);
+  font-weight: 500;
+  letter-spacing: var(--ls-hud);
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--dim);
+  transition: color var(--d) steps(2);
+}
+.crate__all:hover, .crate__all:focus-visible { color: var(--paper); }
