@@ -57,14 +57,14 @@ function checkRecord(r) {
     if (r.preorder !== undefined && !(typeof r.preorder === "string" && r.preorder.length > 0 && r.preorder.length <= 40)) {
         throw new Error(`${r.id}: preorder must be a short arrival line`);
     }
-    if (r.closes !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(r.closes)) {
-        throw new Error(`${r.id}: closes must be YYYY-MM-DD`);
+    if (r.closes !== undefined && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?\+08:00)?$/.test(r.closes)) {
+        throw new Error(`${r.id}: closes must be YYYY-MM-DD or YYYY-MM-DDTHH:MM+08:00`);
     }
 }
 
 const isCd = r => /CD$/.test(r.format);
 
-const closesAt = r => r.closes ? Date.parse(`${r.closes}T23:59:59+08:00`) : Infinity;
+const closesAt = r => r.closes ? Date.parse(r.closes.length > 10 ? r.closes : `${r.closes}T23:59:59+08:00`) : Infinity;
 
 function variantOf(r) {
     if (isCd(r)) return 4;

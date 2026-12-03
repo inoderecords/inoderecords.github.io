@@ -28,7 +28,7 @@
     for (var i = 0; i < lis.length; i++) {
         var li = lis[i];
         var cl = li.getAttribute("data-closes");
-        var shut = !!cl && Date.now() > Date.parse(cl + "T23:59:59+08:00");
+        var shut = !!cl && Date.now() > Date.parse(cl.length > 10 ? cl : cl + "T23:59:59+08:00");
         recs[li.id] = {
             id: li.id,
             title: li.getAttribute("data-title"),

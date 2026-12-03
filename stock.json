@@ -101,7 +101,7 @@
       "qty": 10,
       "price": 1695,
       "preorder": "Arrives Dec 14–21",
-      "closes": "2026-12-05"
+      "closes": "2026-12-05T22:00+08:00"
     },
     {
       "id": "mcr-tc-red",
@@ -112,7 +112,7 @@
       "qty": 10,
       "price": 2995,
       "preorder": "Arrives Dec 14–21",
-      "closes": "2026-12-05",
+      "closes": "2026-12-05T22:00+08:00",
       "barcode": "093624838937"
     },
     {
@@ -124,7 +124,7 @@
       "qty": 10,
       "price": 995,
       "preorder": "Arrives Dec 14–21",
-      "closes": "2026-12-05"
+      "closes": "2026-12-05T22:00+08:00"
     },
     {
       "id": "mcr-tc-cd-og",
@@ -135,7 +135,7 @@
       "qty": 10,
       "price": 995,
       "preorder": "Arrives Dec 28–Jan 10",
-      "closes": "2026-12-05"
+      "closes": "2026-12-05T22:00+08:00"
     },
     {
       "id": "mcr-bp-lp",
@@ -146,7 +146,7 @@
       "qty": 10,
       "price": 2195,
       "preorder": "Arrives Dec 14–21",
-      "closes": "2026-12-05"
+      "closes": "2026-12-05T22:00+08:00"
     },
     {
       "id": "mcr-bp-cd",
@@ -156,7 +156,7 @@
       "qty": 10,
       "price": 895,
       "preorder": "Arrives Dec 14–21",
-      "closes": "2026-12-05",
+      "closes": "2026-12-05T22:00+08:00",
       "barcode": "093624442721"
     },
     {
@@ -168,7 +168,7 @@
       "qty": 10,
       "price": 3195,
       "preorder": "Arrives Dec 14–21",
-      "closes": "2026-12-05",
+      "closes": "2026-12-05T22:00+08:00",
       "barcode": "093624826033"
     },
     {
@@ -180,7 +180,7 @@
       "qty": 10,
       "price": 1295,
       "preorder": "Arrives Dec 14–21",
-      "closes": "2026-12-05",
+      "closes": "2026-12-05T22:00+08:00",
       "barcode": "093624827337"
     },
     {
@@ -192,7 +192,7 @@
       "qty": 10,
       "price": 2295,
       "preorder": "Arrives Dec 14–21",
-      "closes": "2026-12-05"
+      "closes": "2026-12-05T22:00+08:00"
     },
     {
       "id": "mt-dta",
