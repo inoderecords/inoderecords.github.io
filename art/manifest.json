@@ -35,5 +35,71 @@
     ],
     "mbid": "cec81633-5419-4f92-b0ac-6e9c508a042f",
     "year": "2026"
+  },
+  "my-chemical-romance-three-cheers-for-sweet-revenge": {
+    "artist": "My Chemical Romance",
+    "album": "Three Cheers for Sweet Revenge",
+    "ids": [
+      "mcr-tc-lp",
+      "mcr-tc-cd-og"
+    ]
+  },
+  "my-chemical-romance-three-cheers-for-sweet-revenge-20th-anniversary": {
+    "artist": "My Chemical Romance",
+    "album": "Three Cheers for Sweet Revenge (20th Anniversary)",
+    "ids": [
+      "mcr-tc-red",
+      "mcr-tc-cd"
+    ]
+  },
+  "my-chemical-romance-the-black-parade-20th-anniversary": {
+    "artist": "My Chemical Romance",
+    "album": "The Black Parade (20th Anniversary)",
+    "ids": [
+      "mcr-bp-lp"
+    ]
+  },
+  "my-chemical-romance-the-black-parade": {
+    "artist": "My Chemical Romance",
+    "album": "The Black Parade",
+    "ids": [
+      "mcr-bp-cd"
+    ]
+  },
+  "my-chemical-romance-danger-days-the-true-lives-of-the-fabulous-killjoys": {
+    "artist": "My Chemical Romance",
+    "album": "Danger Days: The True Lives of the Fabulous Killjoys",
+    "ids": [
+      "mcr-dd-lp",
+      "mcr-dd-cd"
+    ]
+  },
+  "my-chemical-romance-i-brought-you-my-bullets-you-brought-me-your-love": {
+    "artist": "My Chemical Romance",
+    "album": "I Brought You My Bullets, You Brought Me Your Love",
+    "ids": [
+      "mcr-bullets"
+    ]
+  },
+  "malcolm-todd-do-that-again": {
+    "artist": "Malcolm Todd",
+    "album": "Do That Again",
+    "ids": [
+      "mt-dta"
+    ]
+  },
+  "malcolm-todd-sweet-boy": {
+    "artist": "Malcolm Todd",
+    "album": "Sweet Boy",
+    "ids": [
+      "mt-sweet-boy"
+    ]
+  },
+  "malcolm-todd-malcolm-todd": {
+    "artist": "Malcolm Todd",
+    "album": "Malcolm Todd",
+    "ids": [
+      "mt-self"
+    ]
   }
 }

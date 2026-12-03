@@ -34,5 +34,77 @@
     "source": "catalog",
     "from": "art/phoebe-source.webp",
     "edition": "Rogue Planet Green Glow-in-the-Dark Splatter"
+  },
+  "mcr-tc-lp": {
+    "discs": [
+      "art/mcr-tc-lp-disc1.png"
+    ],
+    "open": -1,
+    "source": "catalog",
+    "from": "discogs",
+    "edition": "Black"
+  },
+  "mcr-tc-red": {
+    "discs": [
+      "art/mcr-tc-red-disc1.png"
+    ],
+    "open": -1,
+    "source": "catalog",
+    "from": "discogs",
+    "edition": "Red & Black Marble"
+  },
+  "mcr-bp-lp": {
+    "discs": [
+      "art/mcr-bp-lp-disc1.png"
+    ],
+    "open": -1,
+    "source": "catalog",
+    "from": "discogs",
+    "edition": "Concrete Grey"
+  },
+  "mcr-dd-lp": {
+    "discs": [
+      "art/mcr-dd-lp-disc1.png"
+    ],
+    "open": -1,
+    "source": "catalog",
+    "from": "discogs",
+    "edition": "Lemonade"
+  },
+  "mcr-bullets": {
+    "discs": [
+      "art/mcr-bullets-disc1.png"
+    ],
+    "open": -1,
+    "source": "catalog",
+    "from": "discogs",
+    "edition": "Black"
+  },
+  "mt-dta": {
+    "discs": [
+      "art/mt-dta-disc1.png"
+    ],
+    "open": -1,
+    "source": "catalog",
+    "from": "discogs",
+    "edition": "Black"
+  },
+  "mt-sweet-boy": {
+    "discs": [
+      "art/mt-sweet-boy-disc1.png"
+    ],
+    "open": -1,
+    "source": "catalog",
+    "from": "discogs",
+    "edition": "Coke Bottle Clear"
+  },
+  "mt-self": {
+    "discs": [
+      "art/mt-self-disc1.png"
+    ],
+    "open": -1,
+    "source": "catalog",
+    "from": "discogs",
+    "edition": "Neptune Blue"
   }
 }

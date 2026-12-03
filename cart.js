@@ -27,6 +27,8 @@
     var lis = document.querySelectorAll(".rec[data-title]");
     for (var i = 0; i < lis.length; i++) {
         var li = lis[i];
+        var cl = li.getAttribute("data-closes");
+        var shut = !!cl && Date.now() > Date.parse(cl + "T23:59:59+08:00");
         recs[li.id] = {
             id: li.id,
             title: li.getAttribute("data-title"),
@@ -35,8 +37,9 @@
             detail: li.getAttribute("data-detail") || "",
             art: li.getAttribute("data-art") || "",
             price: parseInt(li.getAttribute("data-price"), 10) || 0,
-            shelf: parseInt(li.getAttribute("data-qty"), 10) || 1,
-            qty: parseInt(li.getAttribute("data-qty"), 10) || 1,
+            shelf: shut ? 0 : parseInt(li.getAttribute("data-qty"), 10) || 1,
+            qty: shut ? 0 : parseInt(li.getAttribute("data-qty"), 10) || 1,
+            closed: shut,
             btn: null
         };
         order.push(li.id);
@@ -243,12 +246,12 @@
             var gone = r.qty <= 0;
             var full = !gone && k >= r.qty;
             clearInterval(r.btn._dec);
-            r.btn.textContent = gone ? "SOLD" : k === 0 ? "ADD TO CART" : full ? "IN CART" : "IN CART · ADD ANOTHER";
+            r.btn.textContent = gone ? (r.closed ? "CLOSED" : "SOLD") : k === 0 ? "ADD TO CART" : full ? "IN CART" : "IN CART · ADD ANOTHER";
             r.btn.disabled = gone || full;
             r.btn.classList.toggle("cart__add--in", !gone && k > 0);
             r.btn.classList.toggle("cart__add--gone", gone);
             var tag = document.getElementById(r.id).querySelector(".tag--on");
-            if (tag && gone) tag.textContent = "SOLD";
+            if (tag && gone) tag.textContent = r.closed ? "CLOSED" : "SOLD";
         }
         var n = cart.length;
         clearInterval(badge._dec);
