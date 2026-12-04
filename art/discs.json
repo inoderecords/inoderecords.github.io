@@ -106,5 +106,77 @@
     "source": "catalog",
     "from": "discogs",
     "edition": "Neptune Blue"
+  },
+  "lany-st": {
+    "discs": [
+      "art/lany-st-disc1.png"
+    ],
+    "open": -1,
+    "source": "composite",
+    "from": "discogs",
+    "edition": "Black"
+  },
+  "lany-gg": {
+    "discs": [
+      "art/lany-gg-disc1.png"
+    ],
+    "open": -1,
+    "source": "composite",
+    "from": "discogs",
+    "edition": "White"
+  },
+  "lany-mb": {
+    "discs": [
+      "art/lany-mb-disc1.png"
+    ],
+    "open": -1,
+    "source": "composite",
+    "from": "discogs",
+    "edition": "Crystal Clear"
+  },
+  "lany-mal": {
+    "discs": [
+      "art/lany-mal-disc1.png"
+    ],
+    "open": -1,
+    "source": "composite",
+    "from": "discogs",
+    "edition": "Clear"
+  },
+  "kat-wild": {
+    "discs": [
+      "art/kat-wild-disc1.png"
+    ],
+    "open": -1,
+    "source": "composite",
+    "from": "discogs",
+    "edition": "Precious Jade"
+  },
+  "kat-bc": {
+    "discs": [
+      "art/kat-bc-disc1.png"
+    ],
+    "open": -1,
+    "source": "catalog",
+    "from": "discogs",
+    "edition": "Neon Lime"
+  },
+  "laufey-eikal": {
+    "discs": [
+      "art/laufey-eikal-disc1.png"
+    ],
+    "open": -1,
+    "source": "composite",
+    "from": "discogs",
+    "edition": "Black"
+  },
+  "westlife-25": {
+    "discs": [
+      "art/westlife-25-disc1.png"
+    ],
+    "open": -1,
+    "source": "composite",
+    "from": "discogs",
+    "edition": "Black"
   }
 }

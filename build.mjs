@@ -87,7 +87,8 @@ async function discs() {
         if (entry?.discs?.length) {
             byId.set(id, {
                 files: entry.discs,
-                open: typeof entry.open === "number" ? entry.open : 0
+                open: typeof entry.open === "number" ? entry.open : 0,
+                mock: entry.source === "composite"
             });
         }
     }
@@ -254,7 +255,7 @@ function card(r, contact, i, all, art, disc, o = {}) {
     const still = a ? `<img class="rec__still" src="${a}" alt="${esc(r.artist)}, ${esc(r.album)}"` + ` width="640" height="640" decoding="async">` : "";
     const stillHtml = still ? `            ${o.href ? `<a class="rec__link" href="${o.href}" aria-label="${esc(nameOf(r))}">${still}</a>` : still}\n` : "";
     const idx = `${two(i + 1)} / ${two(all.length)}`;
-    const prov = isCd(r) ? [ "CD · SEALED CASE", "DISC NOT PICTURED" ] : d ? [ "PHOTO OF THIS PRESSING", "YOURS ARRIVES SEALED" ] : [ "DISC NOT PICTURED", "REAL PHOTOS ON REQUEST" ];
+    const prov = isCd(r) ? [ "CD · SEALED CASE", "DISC NOT PICTURED" ] : d ? (d.mock ? [ "PRESSING MOCKUP", "YOURS ARRIVES SEALED" ] : [ "PHOTO OF THIS PRESSING", "YOURS ARRIVES SEALED" ]) : [ "DISC NOT PICTURED", "REAL PHOTOS ON REQUEST" ];
     return `          <li class="rec" id="${esc(r.id)}" data-variant="${variantOf(r)}"\n              data-title="${esc(titleOf(r))}" data-price="${r.price}" data-qty="${r.qty}"\n              data-artist="${esc(r.artist)}" data-album="${esc(r.album)}" data-detail="${esc(detailOf(r))}"\n              data-prov1="${esc(prov[0])}" data-prov2="${esc(prov[1])}"${r.closes ? ` data-closes="${esc(r.closes)}"` : ""}\n              ${d ? `data-discs="${d.files.join(",")}" data-open="${d.open}"` : ""}${a ? ` data-art="${a}"` : ""}>\n${stillHtml}            <p class="rec__idx" aria-hidden="true">${idx}</p>\n            <p class="rec__tags">\n              <span class="tag">${esc(r.format)}</span>\n              <span class="tag">SEALED</span>\n              <span class="tag tag--on">${r.preorder ? "PRE-ORDER" : r.qty > 1 ? `${r.qty} AVAILABLE` : "ONLY 1"}</span>\n${r.preorder ? `              <span class="tag">${esc(r.preorder)}</span>\n` : ""}            </p>\n            <${h} class="rec__artist">${esc(r.artist)}</${h}>\n            <p class="rec__album">${esc(r.album)}</p>\n            ${r.variant && r.variant !== r.format ? `<p class="rec__variant">${esc(r.variant)}</p>` : ""}\n            ${r.hook ? `<p class="rec__hook">${esc(r.hook)}</p>` : ""}\n            ${buyBlock(r, contact)}\n          </li>`;
 }
 

@@ -101,5 +101,61 @@
     "ids": [
       "mt-self"
     ]
+  },
+  "lany-lany": {
+    "artist": "LANY",
+    "album": "LANY",
+    "ids": [
+      "lany-st"
+    ]
+  },
+  "lany-gg-bb-xx": {
+    "artist": "LANY",
+    "album": "gg bb xx",
+    "ids": [
+      "lany-gg"
+    ]
+  },
+  "lany-mama-s-boy": {
+    "artist": "LANY",
+    "album": "mama's boy",
+    "ids": [
+      "lany-mb"
+    ]
+  },
+  "lany-malibu-nights": {
+    "artist": "LANY",
+    "album": "Malibu Nights",
+    "ids": [
+      "lany-mal"
+    ]
+  },
+  "katseye-wild": {
+    "artist": "KATSEYE",
+    "album": "WILD",
+    "ids": [
+      "kat-wild"
+    ]
+  },
+  "katseye-beautiful-chaos": {
+    "artist": "KATSEYE",
+    "album": "BEAUTIFUL CHAOS",
+    "ids": [
+      "kat-bc"
+    ]
+  },
+  "laufey-everything-i-know-about-love": {
+    "artist": "Laufey",
+    "album": "Everything I Know About Love",
+    "ids": [
+      "laufey-eikal"
+    ]
+  },
+  "westlife-25-the-ultimate-collection": {
+    "artist": "Westlife",
+    "album": "25: The Ultimate Collection",
+    "ids": [
+      "westlife-25"
+    ]
   }
 }

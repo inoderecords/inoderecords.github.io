@@ -223,6 +223,86 @@
       "qty": 10,
       "price": 2595,
       "preorder": "Arrives in 2–4 weeks"
+    },
+    {
+      "id": "lany-st",
+      "artist": "LANY",
+      "album": "LANY",
+      "variant": "Black Vinyl",
+      "format": "2LP",
+      "qty": 10,
+      "price": 2695,
+      "preorder": "Arrives in 2–3 weeks"
+    },
+    {
+      "id": "lany-gg",
+      "artist": "LANY",
+      "album": "gg bb xx",
+      "variant": "White Vinyl",
+      "format": "LP",
+      "qty": 10,
+      "price": 2595,
+      "preorder": "Arrives in 2–3 weeks"
+    },
+    {
+      "id": "lany-mb",
+      "artist": "LANY",
+      "album": "mama's boy",
+      "variant": "Crystal Clear Vinyl",
+      "format": "2LP",
+      "qty": 10,
+      "price": 2995,
+      "preorder": "Arrives in 2–3 weeks"
+    },
+    {
+      "id": "lany-mal",
+      "artist": "LANY",
+      "album": "Malibu Nights",
+      "variant": "Clear Vinyl",
+      "format": "LP",
+      "qty": 10,
+      "price": 2395,
+      "preorder": "Arrives early January"
+    },
+    {
+      "id": "kat-wild",
+      "artist": "KATSEYE",
+      "album": "WILD",
+      "variant": "Precious Jade Vinyl",
+      "format": "12-inch EP",
+      "qty": 10,
+      "price": 2395,
+      "preorder": "Arrives by mid-January"
+    },
+    {
+      "id": "kat-bc",
+      "artist": "KATSEYE",
+      "album": "BEAUTIFUL CHAOS",
+      "variant": "Neon Lime Vinyl",
+      "format": "12-inch EP",
+      "qty": 10,
+      "price": 2495,
+      "preorder": "Arrives in 2–3 weeks"
+    },
+    {
+      "id": "laufey-eikal",
+      "artist": "Laufey",
+      "album": "Everything I Know About Love",
+      "variant": "Black Vinyl",
+      "format": "LP",
+      "qty": 10,
+      "price": 1995,
+      "preorder": "Arrives in 2–3 weeks"
+    },
+    {
+      "id": "westlife-25",
+      "artist": "Westlife",
+      "album": "25: The Ultimate Collection",
+      "variant": "Black Vinyl",
+      "format": "LP",
+      "qty": 10,
+      "price": 2495,
+      "preorder": "Arrives in 2–3 weeks"
     }
   ]
 }
