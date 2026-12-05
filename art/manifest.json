@@ -157,5 +157,12 @@
     "ids": [
       "westlife-25"
     ]
+  },
+  "ethel-cain-perverts": {
+    "artist": "Ethel Cain",
+    "album": "Perverts",
+    "ids": [
+      "ec-perverts"
+    ]
   }
 }

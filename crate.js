@@ -283,6 +283,75 @@
     var nextBtn = root.querySelector('[data-step="1"]');
     var stage = root.querySelector(".crate__stage");
     var stillImg = null;
+    var totEl = root.querySelector("[data-total]");
+    var idx = root.querySelector("[data-index]");
+    var openBtn = root.querySelector("[data-index-open]");
+    var shutBtn = root.querySelector("[data-index-shut]");
+    var qIn = root.querySelector("[data-q]");
+    var noneEl = root.querySelector("[data-none]");
+    var catBtns = Array.prototype.slice.call(root.querySelectorAll(".crate__cats button"));
+    var rows = dots ? Array.prototype.slice.call(dots.querySelectorAll("li[data-i]")) : [];
+    var heads = dots ? Array.prototype.slice.call(dots.querySelectorAll(".crate__grp")) : [];
+    var vis = items.map(function() {
+        return true;
+    });
+    var cat = "";
+    function pad2(x) {
+        return (x < 10 ? "0" : "") + x;
+    }
+    function seek(from, dir) {
+        for (var j = from; j >= 0 && j < N; j += dir) if (vis[j]) return j;
+        return -1;
+    }
+    function near(n) {
+        if (vis[n]) return n;
+        var a = seek(n, 1), b = seek(n, -1);
+        if (a < 0) return b < 0 ? n : b;
+        if (b < 0) return a;
+        return a - n <= n - b ? a : b;
+    }
+    function keep(li) {
+        if (!li || !dots || dots.scrollHeight <= dots.clientHeight) return;
+        var top = li.offsetTop, h = li.offsetHeight, prev = li.previousElementSibling;
+        if (prev && prev.classList.contains("crate__grp") && !prev.hidden) top = prev.offsetTop;
+        if (top < dots.scrollTop) dots.scrollTop = top; else if (li.offsetTop + h > dots.scrollTop + dots.clientHeight) dots.scrollTop = li.offsetTop + h - dots.clientHeight + 4;
+    }
+    function fold(t) {
+        return String(t).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+    }
+    function filter() {
+        var words = fold(qIn ? qIn.value : "").split(/\s+/).filter(Boolean);
+        var any = false;
+        rows.forEach(function(li, i) {
+            var hay = li.getAttribute("data-q") || "";
+            var cs = (li.getAttribute("data-cat") || "").split(" ");
+            var ok = (!cat || cs.indexOf(cat) >= 0) && words.every(function(w) {
+                return hay.indexOf(w) >= 0;
+            });
+            vis[i] = ok;
+            li.hidden = !ok;
+            if (ok) any = true;
+        });
+        heads.forEach(function(hd) {
+            var g = hd.getAttribute("data-g");
+            hd.hidden = !rows.some(function(li, i) {
+                return vis[i] && li.getAttribute("data-g") === g;
+            });
+        });
+        if (noneEl) noneEl.hidden = any;
+        if (!any) for (var j = 0; j < N; j++) vis[j] = true;
+        if (dots) dots.scrollTop = 0;
+        if (any && !vis[clamp(Math.round(aim), 0, N - 1)]) go(seek(0, 1)); else paint();
+    }
+    function sheet(on) {
+        if (!idx) return;
+        idx.classList.toggle("is-open", on);
+        if (openBtn) openBtn.setAttribute("aria-expanded", on ? "true" : "false");
+        if (on) {
+            keep(rows[clamp(Math.round(aim), 0, N - 1)]);
+            if (qIn) qIn.focus();
+        } else if (openBtn && idx.contains(document.activeElement)) openBtn.focus();
+    }
     function paint() {
         var n = clamp(Math.round(aim), 0, N - 1);
         items.forEach(function(el, i) {
@@ -291,23 +360,28 @@
             el.setAttribute("aria-hidden", on ? "false" : "true");
             el.inert = !on;
         });
-        if (dots) {
-            Array.prototype.forEach.call(dots.children, function(li, i) {
-                li.classList.toggle("is-on", i === n);
-                var b = li.querySelector("button");
-                if (b) b.setAttribute("aria-current", i === n ? "true" : "false");
-            });
-        }
-        if (prevBtn) prevBtn.disabled = n <= 0;
-        if (nextBtn) nextBtn.disabled = n >= N - 1;
+        rows.forEach(function(li, i) {
+            li.classList.toggle("is-on", i === n);
+            var b = li.querySelector("button");
+            if (b) b.setAttribute("aria-current", i === n ? "true" : "false");
+        });
+        if (prevBtn) prevBtn.disabled = seek(n - 1, -1) < 0;
+        if (nextBtn) nextBtn.disabled = seek(n + 1, 1) < 0;
         root.setAttribute("data-at", String(n + 1));
-        if (posEl) posEl.textContent = (n + 1 < 10 ? "0" : "") + (n + 1);
+        var k = 0, tot = 0;
+        for (var j = 0; j < N; j++) if (vis[j]) {
+            tot++;
+            if (j <= n) k++;
+        }
+        if (posEl) posEl.textContent = pad2(vis[n] ? k : 0);
+        if (totEl) totEl.textContent = pad2(tot);
+        keep(rows[n]);
         if (provA) provA.textContent = items[n].getAttribute("data-prov1") || "";
         if (provB) provB.textContent = items[n].getAttribute("data-prov2") || "";
         if (!live && stillImg && data[n].art) stillImg.src = data[n].art;
     }
     function go(n, immediate) {
-        n = clamp(n, 0, N - 1);
+        n = near(clamp(n, 0, N - 1));
         if (n === aim && !immediate) return;
         aim = n;
         if (immediate) {
@@ -318,7 +392,8 @@
         kick();
     }
     var step = function(dir) {
-        go(aim + dir);
+        var t = seek(aim + dir, dir);
+        if (t >= 0) go(t);
     };
     if (prevBtn) prevBtn.addEventListener("click", function() {
         step(-1);
@@ -329,9 +404,47 @@
     if (dots) {
         dots.addEventListener("click", function(e) {
             var b = e.target.closest ? e.target.closest("button[data-go]") : null;
-            if (b) go(parseInt(b.getAttribute("data-go"), 10));
+            if (b) {
+                go(parseInt(b.getAttribute("data-go"), 10));
+                sheet(false);
+            }
         });
     }
+    catBtns.forEach(function(b) {
+        b.addEventListener("click", function() {
+            cat = b.getAttribute("data-cat") || "";
+            catBtns.forEach(function(o) {
+                o.setAttribute("aria-pressed", o === b ? "true" : "false");
+            });
+            filter();
+        });
+    });
+    if (qIn) {
+        qIn.addEventListener("input", filter);
+        qIn.addEventListener("keydown", function(e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                var f = seek(0, 1);
+                if (f >= 0 && noneEl && noneEl.hidden) go(f);
+                sheet(false);
+                qIn.blur();
+            } else if (e.key === "Escape") {
+                if (qIn.value) {
+                    qIn.value = "";
+                    filter();
+                } else sheet(false);
+            }
+        });
+    }
+    if (openBtn) openBtn.addEventListener("click", function() {
+        sheet(true);
+    });
+    if (shutBtn) shutBtn.addEventListener("click", function() {
+        sheet(false);
+    });
+    document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && idx && idx.classList.contains("is-open")) sheet(false);
+    });
     window.addEventListener("keydown", function(e) {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         var t = e.target;
@@ -344,16 +457,21 @@
             step(-1);
             e.preventDefault();
         } else if (k === "Home") {
-            go(0);
+            go(seek(0, 1));
             e.preventDefault();
         } else if (k === "End") {
-            go(N - 1);
+            go(seek(N - 1, -1));
+            e.preventDefault();
+        } else if (k === "/" && qIn) {
+            sheet(true);
+            qIn.focus();
             e.preventDefault();
         } else if (k >= "1" && k <= "9") {
-            var n = parseInt(k, 10) - 1;
-            if (n < N) {
-                go(n);
+            var want = parseInt(k, 10), c = 0;
+            for (var j = 0; j < N; j++) if (vis[j] && ++c === want) {
+                go(j);
                 e.preventDefault();
+                break;
             }
         }
     });

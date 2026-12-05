@@ -178,5 +178,15 @@
     "source": "composite",
     "from": "discogs",
     "edition": "Black"
+  },
+  "ec-perverts": {
+    "discs": [
+      "art/ec-perverts-disc1.png",
+      "art/ec-perverts-disc1.png"
+    ],
+    "open": -1,
+    "source": "composite",
+    "from": "label mockup",
+    "edition": "Black"
   }
 }

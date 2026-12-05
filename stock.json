@@ -303,6 +303,16 @@
       "qty": 10,
       "price": 2495,
       "preorder": "Arrives in 2–3 weeks"
+    },
+    {
+      "id": "ec-perverts",
+      "artist": "Ethel Cain",
+      "album": "Perverts",
+      "variant": "Black Vinyl",
+      "format": "3LP",
+      "qty": 2,
+      "price": 4395,
+      "preorder": "Arrives in March"
     }
   ]
 }
